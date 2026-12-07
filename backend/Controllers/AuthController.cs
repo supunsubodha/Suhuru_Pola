@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Backend.Models;
+using Backend.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Controllers;
@@ -125,20 +126,4 @@ public class AuthController : ControllerBase
             Roles = roles
         });
     }
-}
-//Data transfer objects for user registration and login
-public class RegisterDto
-{
-    public string Email { get; set; }
-    public string UserName { get; set; }
-    public string NIC { get; set; }
-    public int PhoneNumber { get; set; }
-    public string Password { get; set; }
-    public string Role { get; set; }
-}
-
-public class LoginDto
-{
-    public string Identifier { get; set; }
-    public string Password { get; set; }
 }

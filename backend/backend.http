@@ -26,7 +26,7 @@ Content-Type: application/json
   "userName": "hermionegranger",
   "nic": "199912345678",
   "phoneNumber": 712345678,
-  "password": "WingardiumLev1os@",
+  "password": "StupidPassword123$",
   "role": "Buyer"
 }
 
