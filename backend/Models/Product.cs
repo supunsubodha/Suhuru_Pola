@@ -6,8 +6,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 public class Product
 {
     public int ProductId { get; set; }
-
-    public int OwnerId { get; set; }
+    public string OwnerId { get; set; }
     public User? Owner { get; set; }
 
     public string ProductName { get; set; } = string.Empty;

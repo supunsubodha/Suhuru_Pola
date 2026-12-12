@@ -7,7 +7,7 @@ public class Bid
     public int ProductId { get; set; }
     public Product?  Product { get; set; }
 
-    public int BidderId { get; set; }
+    public string BidderId { get; set; }
     public User? Bidder { get; set; }
 
     public decimal BidAmount { get; set; }
