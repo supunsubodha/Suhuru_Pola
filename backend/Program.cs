@@ -65,6 +65,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 var app = builder.Build();
 
