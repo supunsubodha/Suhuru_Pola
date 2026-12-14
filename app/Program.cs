@@ -24,6 +24,5 @@ builder.Services.AddScoped(sp =>
 builder.Services.AddAuthorizationCore();
 builder.Services.AddScoped<AuthenticationStateProvider, CookieAuthStateProvider>();
 builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 await builder.Build().RunAsync();
