@@ -9,11 +9,11 @@ POST {{HostAddress}}/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "supun@subodha.com",
-  "userName": "supunsubodha",
+  "email": "rasanjali@jaya.com",
+  "userName": "rasanjali",
   "nic": "200444444444",
   "phoneNumber": 750123041,
-  "password": "StupidPassword123$",
+  "password": "RRj18655#",
   "role": "Farmer"
 }
 
