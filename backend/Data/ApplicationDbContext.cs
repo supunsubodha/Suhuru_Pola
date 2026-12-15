@@ -8,6 +8,7 @@ namespace Backend.Data
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Bid> Bids => Set<Bid>();
 		public DbSet<Feedback> Feedbacks => Set<Feedback>();
+		public DbSet<Complain> Complains => Set<Complain>();
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
 		{
 		}

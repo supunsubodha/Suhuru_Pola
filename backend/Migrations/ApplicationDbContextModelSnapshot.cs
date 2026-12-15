@@ -55,6 +55,44 @@ namespace backend.Migrations
                     b.ToTable("Bids");
                 });
 
+            modelBuilder.Entity("Backend.Models.Complain", b =>
+                {
+                    b.Property<int>("ComplainId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("ComplainId"));
+
+                    b.Property<string>("ComplainerId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RespondentId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("ComplainId");
+
+                    b.HasIndex("ComplainerId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("RespondentId");
+
+                    b.ToTable("Complains");
+                });
+
             modelBuilder.Entity("Backend.Models.Feedback", b =>
                 {
                     b.Property<int>("FeedbackId")
@@ -364,6 +402,31 @@ namespace backend.Migrations
                     b.Navigation("Bidder");
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Backend.Models.Complain", b =>
+                {
+                    b.HasOne("Backend.Models.User", "Complainer")
+                        .WithMany()
+                        .HasForeignKey("ComplainerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId");
+
+                    b.HasOne("Backend.Models.User", "Respondent")
+                        .WithMany()
+                        .HasForeignKey("RespondentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Complainer");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Respondent");
                 });
 
             modelBuilder.Entity("Backend.Models.Feedback", b =>
