@@ -10,10 +10,10 @@ Content-Type: application/json
 
 {
   "email": "supun@subodha.com",
-  "userName": "supunsubodha",
+  "userName": "Dahamidivyanjali",
   "nic": "200444444444",
   "phoneNumber": 750123041,
-  "password": "StupidPassword123$",
+  "password": "DivyaIT#123",
   "role": "Farmer"
 }
 
