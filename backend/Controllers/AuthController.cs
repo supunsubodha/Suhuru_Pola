@@ -28,25 +28,25 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Register([FromBody] RegisterDto model)
     {
         var allowedRoles = new List<string> { "Farmer", "Buyer" };
-        if(!allowedRoles.Contains(model.Role))
+        if (!allowedRoles.Contains(model.Role))
         {
             return BadRequest("Invalid role");
         }
-        //Check if the user already exists
-        if(await _userManager.FindByEmailAsync(model.Email) != null)
+
+        if (await _userManager.FindByEmailAsync(model.Email) != null)
         {
             return BadRequest("This Email is already exists");
         }
-        if(await _userManager.FindByNameAsync(model.UserName) != null)
+        if (await _userManager.FindByNameAsync(model.UserName) != null)
         {
             return BadRequest("This User Name is already exists");
         }
-        if(await _userManager.Users.AnyAsync(u => u.NIC == model.NIC))
+        if (await _userManager.Users.AnyAsync(u => u.NIC == model.NIC))
         {
             return BadRequest("This NIC is already exists");
         }
 
-        var User = new User
+        var user = new User
         {
             Email = model.Email,
             UserName = model.UserName,
@@ -54,19 +54,24 @@ public class AuthController : ControllerBase
             PhoneNumber = model.PhoneNumber.ToString(),
             IsVerified = false
         };
-        var result = await _userManager.CreateAsync(User, model.Password);
-        if(!result.Succeeded)
+        var result = await _userManager.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
         {
             return BadRequest(result.Errors);
         }
-        if(!await _roleManager.RoleExistsAsync(model.Role))
+        if (!await _roleManager.RoleExistsAsync(model.Role))
         {
             await _roleManager.CreateAsync(new IdentityRole(model.Role));
         }
-        await _userManager.AddToRoleAsync(User, model.Role);
-        return Ok(new{Message=$"User {model.UserName} registered successfully as {model.Role}"});
+        var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
+        if (!roleResult.Succeeded)
+        {
+            return BadRequest(roleResult.Errors);
+        }
+
+        return Ok(new { Message = $"User {model.UserName} registered successfully as {model.Role}" });
     }
-    
+
     //Login a user with email, username or NIC and password
     [AllowAnonymous]
     [HttpPost("login")]
