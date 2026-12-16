@@ -1,7 +1,352 @@
-﻿@page "/bidsnoffers"
+@page "/bidsnoffers"
 
-<h3>Bids and Offers</h3>
+<PageTitle>Bids & Offers | Govimithuru</PageTitle>
+
+<section class="bids-page">
+    <header class="bids-header">
+        <div>
+            <p class="eyebrow">TRADING ACTIVITY</p>
+            <h1>Bids &amp; Offers</h1>
+            <p class="page-description">Review offers on your produce and keep track of the bids you have made.</p>
+        </div>
+        <button class="primary-button" type="button" @onclick="ToggleBidForm">
+            <span aria-hidden="true">+</span> Place a bid
+        </button>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(feedbackMessage))
+    {
+        <div class="feedback-message" role="status">@feedbackMessage</div>
+    }
+
+    <section class="summary-grid" aria-label="Bid summary">
+        <div class="summary-card">
+            <span class="summary-label">Offers to review</span>
+            <strong>@receivedOffers.Count(offer => offer.Status == OfferStatus.Pending)</strong>
+            <span class="summary-icon" aria-hidden="true">inbox</span>
+        </div>
+        <div class="summary-card">
+            <span class="summary-label">Active bids</span>
+            <strong>@sentOffers.Count(offer => offer.Status == OfferStatus.Pending || offer.Status == OfferStatus.Countered)</strong>
+            <span class="summary-icon" aria-hidden="true">gavel</span>
+        </div>
+        <div class="summary-card">
+            <span class="summary-label">Accepted</span>
+            <strong>@AcceptedCount</strong>
+            <span class="summary-icon" aria-hidden="true">check_circle</span>
+        </div>
+    </section>
+
+    @if (showBidForm)
+    {
+        <section class="bid-form-panel" aria-labelledby="new-bid-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="new-bid-heading">Place a new bid</h2>
+                    <p>Enter the price you are offering per kilogram.</p>
+                </div>
+                <button class="icon-button" type="button" aria-label="Close bid form" @onclick="ToggleBidForm">×</button>
+            </div>
+            <div class="bid-form-grid">
+                <label>
+                    Produce
+                    <select @bind="newBid.Product">
+                        @foreach (var product in availableProducts)
+                        {
+                            <option value="@product">@product</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Your offer (LKR / kg)
+                    <input type="number" min="1" step="0.01" @bind="newBid.Amount" />
+                </label>
+                <div class="form-actions">
+                    <button class="secondary-button" type="button" @onclick="ToggleBidForm">Cancel</button>
+                    <button class="primary-button" type="button" @onclick="SubmitBid">Send bid</button>
+                </div>
+            </div>
+        </section>
+    }
+
+    <section class="offers-panel" aria-label="Your bids and offers">
+        <div class="offers-toolbar">
+            <div class="tab-list" role="tablist" aria-label="Bid type">
+                <button class="tab-button @(showReceived ? "selected" : "")"
+                        type="button"
+                        role="tab"
+                        aria-selected="@showReceived"
+                        @onclick="ShowReceived">
+                    Offers received <span class="tab-count">@receivedOffers.Count(offer => offer.Status == OfferStatus.Pending)</span>
+                </button>
+                <button class="tab-button @(!showReceived ? "selected" : "")"
+                        type="button"
+                        role="tab"
+                        aria-selected="@(!showReceived)"
+                        @onclick="ShowSent">
+                    My bids <span class="tab-count">@sentOffers.Count</span>
+                </button>
+            </div>
+
+            <label class="search-box">
+                <span aria-hidden="true">search</span>
+                <input type="search" placeholder="Search produce or user" @bind="searchQuery" @bind:event="oninput" />
+            </label>
+        </div>
+
+        <div class="filter-list" aria-label="Filter by status">
+            @foreach (var filter in statusFilters)
+            {
+                <button type="button"
+                        class="filter-button @(activeFilter == filter ? "selected" : "")"
+                        @onclick="() => SetFilter(filter)">
+                    @filter
+                </button>
+            }
+        </div>
+
+        @if (VisibleOffers.Count == 0)
+        {
+            <div class="empty-state">
+                <span aria-hidden="true">inbox</span>
+                <h2>No bids or offers found</h2>
+                <p>Try changing your search or status filter.</p>
+            </div>
+        }
+        else
+        {
+            <div class="offer-list">
+                @foreach (var offer in VisibleOffers)
+                {
+                    <article class="offer-card" @key="offer.Id">
+                        <div class="produce-avatar" aria-hidden="true">@(offer.Product.Length > 0 ? offer.Product[..1].ToUpperInvariant() : "?")</div>
+                        <div class="offer-details">
+                            <div class="offer-title-row">
+                                <h2>@offer.Product</h2>
+                                <span class="status-badge @StatusCssClass(offer.Status)">@StatusLabel(offer.Status)</span>
+                            </div>
+                            <p class="offer-partner">@(showReceived ? "From" : "To") <strong>@offer.Partner</strong></p>
+                            <p class="offer-date">@offer.CreatedAt.ToString("dd MMM yyyy, h:mm tt")</p>
+                            @if (offer.CounterAmount.HasValue)
+                            {
+                                <p class="counter-note">Counter offer: LKR @offer.CounterAmount.Value.ToString("N2") / kg</p>
+                            }
+                        </div>
+                        <div class="offer-price">
+                            <span>@(showReceived ? "Bid price" : "Your bid")</span>
+                            <strong>LKR @offer.Amount.ToString("N2")</strong>
+                            <small>per kg</small>
+                        </div>
+
+                        @if (showReceived && offer.Status == OfferStatus.Pending)
+                        {
+                            <div class="offer-actions">
+                                <button class="accept-button" type="button" @onclick="() => UpdateStatus(offer, OfferStatus.Accepted)">Accept</button>
+                                <button class="counter-button" type="button" @onclick="() => StartCounterOffer(offer)">Counter</button>
+                                <button class="decline-button" type="button" @onclick="() => UpdateStatus(offer, OfferStatus.Declined)">Decline</button>
+                            </div>
+                        }
+                        else if (!showReceived && offer.Status == OfferStatus.Pending)
+                        {
+                            <div class="offer-actions">
+                                <button class="decline-button" type="button" @onclick="() => UpdateStatus(offer, OfferStatus.Withdrawn)">Withdraw bid</button>
+                            </div>
+                        }
+
+                        @if (counteringOfferId == offer.Id)
+                        {
+                            <div class="counter-form">
+                                <label for="counter-amount-@offer.Id">Your counter price (LKR / kg)</label>
+                                <input id="counter-amount-@offer.Id" type="number" min="1" step="0.01" @bind="counterAmount" />
+                                <button class="primary-button" type="button" @onclick="() => SubmitCounterOffer(offer)">Send counter</button>
+                                <button class="text-button" type="button" @onclick="CancelCounterOffer">Cancel</button>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <p class="demo-note">Sample data is shown here. Changes made on this screen are temporary and are not saved to the server.</p>
+</section>
 
 @code {
+    private readonly string[] availableProducts = ["Tomatoes", "Carrots", "Potatoes", "Red onions", "Cabbage"];
+    private readonly string[] statusFilters = ["All", "Pending", "Accepted", "Countered", "Declined", "Withdrawn"];
+    private readonly List<BidOffer> receivedOffers =
+    [
+        new() { Id = 1, Product = "Tomatoes", Partner = "Nimal Perera", Amount = 155.50m, CreatedAt = DateTime.Now.AddHours(-2), Status = OfferStatus.Pending },
+        new() { Id = 2, Product = "Carrots", Partner = "Amaya Silva", Amount = 140.00m, CreatedAt = DateTime.Now.AddHours(-6), Status = OfferStatus.Pending },
+        new() { Id = 3, Product = "Potatoes", Partner = "Kamal Fernando", Amount = 92.00m, CreatedAt = DateTime.Now.AddDays(-1), Status = OfferStatus.Accepted },
+        new() { Id = 4, Product = "Red onions", Partner = "Sahan Jayasuriya", Amount = 205.00m, CreatedAt = DateTime.Now.AddDays(-2), Status = OfferStatus.Declined }
+    ];
+    private readonly List<BidOffer> sentOffers =
+    [
+        new() { Id = 5, Product = "Tomatoes", Partner = "Green Valley Farm", Amount = 150.00m, CreatedAt = DateTime.Now.AddHours(-1), Status = OfferStatus.Pending },
+        new() { Id = 6, Product = "Carrots", Partner = "Sunrise Produce", Amount = 125.00m, CreatedAt = DateTime.Now.AddDays(-1), Status = OfferStatus.Countered, CounterAmount = 132.00m },
+        new() { Id = 7, Product = "Potatoes", Partner = "Hilltop Farms", Amount = 90.00m, CreatedAt = DateTime.Now.AddDays(-3), Status = OfferStatus.Declined }
+    ];
 
+    private readonly BidDraft newBid = new();
+    private bool showReceived = true;
+    private bool showBidForm;
+    private string activeFilter = "All";
+    private string searchQuery = string.Empty;
+    private string feedbackMessage = string.Empty;
+    private int? counteringOfferId;
+    private decimal counterAmount;
+
+    private int AcceptedCount =>
+        receivedOffers.Count(offer => offer.Status == OfferStatus.Accepted)
+        + sentOffers.Count(offer => offer.Status == OfferStatus.Accepted);
+
+    private List<BidOffer> VisibleOffers
+    {
+        get
+        {
+            var offers = showReceived ? receivedOffers : sentOffers;
+            return offers
+                .Where(offer => activeFilter == "All" || StatusLabel(offer.Status) == activeFilter)
+                .Where(offer => string.IsNullOrWhiteSpace(searchQuery)
+                    || offer.Product.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+                    || offer.Partner.Contains(searchQuery, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(offer => offer.CreatedAt)
+                .ToList();
+        }
+    }
+
+    private void ToggleBidForm()
+    {
+        showBidForm = !showBidForm;
+        feedbackMessage = string.Empty;
+    }
+
+    private void ShowReceived()
+    {
+        showReceived = true;
+        activeFilter = "All";
+        counteringOfferId = null;
+    }
+
+    private void ShowSent()
+    {
+        showReceived = false;
+        activeFilter = "All";
+        counteringOfferId = null;
+    }
+
+    private void SetFilter(string filter)
+    {
+        activeFilter = filter;
+    }
+
+    private void SubmitBid()
+    {
+        if (newBid.Amount <= 0)
+        {
+            feedbackMessage = "Enter a bid price greater than zero.";
+            return;
+        }
+
+        var nextId = receivedOffers.Concat(sentOffers).Max(offer => offer.Id) + 1;
+        sentOffers.Insert(0, new BidOffer
+        {
+            Id = nextId,
+            Product = newBid.Product,
+            Partner = "Local demo farmer",
+            Amount = newBid.Amount,
+            CreatedAt = DateTime.Now,
+            Status = OfferStatus.Pending
+        });
+
+        showReceived = false;
+        activeFilter = "All";
+        searchQuery = string.Empty;
+        showBidForm = false;
+        feedbackMessage = $"Your bid for {newBid.Product} was added to My bids.";
+        newBid.Amount = 100m;
+    }
+
+    private void UpdateStatus(BidOffer offer, OfferStatus status)
+    {
+        offer.Status = status;
+        feedbackMessage = status switch
+        {
+            OfferStatus.Accepted => $"You accepted the bid for {offer.Product}.",
+            OfferStatus.Declined => $"You declined the bid for {offer.Product}.",
+            OfferStatus.Withdrawn => $"Your bid for {offer.Product} was withdrawn.",
+            _ => string.Empty
+        };
+    }
+
+    private void StartCounterOffer(BidOffer offer)
+    {
+        counteringOfferId = offer.Id;
+        counterAmount = offer.Amount;
+        feedbackMessage = string.Empty;
+    }
+
+    private void SubmitCounterOffer(BidOffer offer)
+    {
+        if (counterAmount <= 0)
+        {
+            feedbackMessage = "Enter a counter offer greater than zero.";
+            return;
+        }
+
+        offer.CounterAmount = counterAmount;
+        offer.Status = OfferStatus.Countered;
+        counteringOfferId = null;
+        feedbackMessage = $"Your counter offer for {offer.Product} was recorded.";
+    }
+
+    private void CancelCounterOffer()
+    {
+        counteringOfferId = null;
+    }
+
+    private static string StatusLabel(OfferStatus status) => status switch
+    {
+        OfferStatus.Pending => "Pending",
+        OfferStatus.Accepted => "Accepted",
+        OfferStatus.Countered => "Countered",
+        OfferStatus.Declined => "Declined",
+        OfferStatus.Withdrawn => "Withdrawn",
+        _ => status.ToString()
+    };
+
+    private static string StatusCssClass(OfferStatus status) => status switch
+    {
+        OfferStatus.Accepted => "status-accepted",
+        OfferStatus.Countered => "status-countered",
+        OfferStatus.Declined or OfferStatus.Withdrawn => "status-closed",
+        _ => "status-pending"
+    };
+
+    private sealed class BidDraft
+    {
+        public string Product { get; set; } = "Tomatoes";
+        public decimal Amount { get; set; } = 100m;
+    }
+
+    private sealed class BidOffer
+    {
+        public int Id { get; set; }
+        public string Product { get; set; } = string.Empty;
+        public string Partner { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public OfferStatus Status { get; set; }
+        public decimal? CounterAmount { get; set; }
+    }
+
+    private enum OfferStatus
+    {
+        Pending,
+        Accepted,
+        Countered,
+        Declined,
+        Withdrawn
+    }
 }
