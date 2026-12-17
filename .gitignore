@@ -5,8 +5,11 @@
 
 # dotenv files
 .env
+<<<<<<< HEAD
 appsettings.Development.json
 backend/appsettings.Development.json
+=======
+>>>>>>> fork/main
 
 # User-specific files
 *.rsuser
