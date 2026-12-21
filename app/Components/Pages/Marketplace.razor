@@ -13,11 +13,9 @@
                 Role: @currentUserRole
             </span>
             <select class="role-select" @bind="currentUserRole">
-                <option value="Buyer">Buyer (Retail &amp; Wholesale)</option>
-                <option value="WholesaleBuyer">Wholesale Buyer (Bulk)</option>
+                <option value="Buyer">Buyer</option>
                 <option value="Seller">Seller / Farmer</option>
                 <option value="Admin">Admin</option>
-                <option value="Guest">Guest (Unverified)</option>
             </select>
         </div>
     </header>
@@ -31,13 +29,7 @@
     }
 
     <!-- Role Access Notice Banner -->
-    @if (currentUserRole == "Guest")
-    {
-        <div class="access-notice restricted">
-            🔒 <strong>Guest Access:</strong> You are viewing public listings only. Log in as a verified <strong>Buyer</strong> or <strong>Wholesale Buyer</strong> to access restricted categories and place bids.
-        </div>
-    }
-    else if (currentUserRole == "Seller")
+    @if (currentUserRole == "Seller")
     {
         <div class="access-notice seller-mode">
             🌱 <strong>Seller View:</strong> Farmers cannot place bids on marketplace listings. Switch to a Buyer role to submit offers.
@@ -180,7 +172,7 @@
             Unit = "kg",
             Seller = "Nimal Organic Farm",
             Description = "Freshly harvested red tomatoes without pesticides.",
-            AllowedRoles = new List<string> { "Buyer", "WholesaleBuyer", "Admin" }
+            AllowedRoles = new List<string> { "Buyer", "Admin" }
         },
         new MarketplaceItem
         {
@@ -192,8 +184,8 @@
             HighestBid = 12200.00m,
             Unit = "bag",
             Seller = "Polonnaruwa Mills",
-            Description = "Premium quality polished Keeri Samba paddy rice (Wholesale bulk lot).",
-            AllowedRoles = new List<string> { "WholesaleBuyer", "Admin" }
+            Description = "Premium quality polished Keeri Samba paddy rice.",
+            AllowedRoles = new List<string> { "Buyer", "Admin" }
         },
         new MarketplaceItem
         {
@@ -206,7 +198,7 @@
             Unit = "kg",
             Seller = "Hill Country Estate",
             Description = "High-grown Ceylon tea leaves ready for export or retail.",
-            AllowedRoles = new List<string> { "WholesaleBuyer", "Admin" }
+            AllowedRoles = new List<string> { "Buyer", "Admin" }
         },
         new MarketplaceItem
         {
@@ -219,7 +211,7 @@
             Unit = "kg",
             Seller = "Jaffna Produce Hub",
             Description = "Cleaned and sorted locally grown red onions.",
-            AllowedRoles = new List<string> { "Buyer", "WholesaleBuyer", "Admin" }
+            AllowedRoles = new List<string> { "Buyer", "Admin" }
         }
     };
 
@@ -238,8 +230,8 @@
 
     private bool CanPlaceBid(MarketplaceItem item)
     {
-        // Sellers and Guests cannot place bids; user must have a permitted role for that item
-        if (currentUserRole == "Seller" || currentUserRole == "Guest")
+        // Sellers cannot place bids; user must have a permitted role for that item
+        if (currentUserRole == "Seller")
             return false;
 
         return item.AllowedRoles.Contains(currentUserRole);
