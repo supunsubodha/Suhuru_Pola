@@ -1,0 +1,88 @@
+.dashboard-card-section {
+    display: grid;
+    margin: 20px auto 20px auto;
+    padding: 0;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    justify-content: space-around;
+}
+
+.dashboard-card {
+    background-color: rgb(255, 255, 255);
+    border-color: lightgray;
+    border-radius: 10px;
+    color: #333333;
+    box-sizing: border-box;
+    min-height: 120px;
+    margin: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.dashboard-card-icon {
+    color: gray;
+    font-size: 1.6rem;
+    line-height: 1;
+    align-self: flex-start;
+}
+
+.dashboard-card-value {
+    color: #40916C;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.dashboard-card-title {
+    color: gray;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.dashboard-card .material-symbols-outlined {
+    line-height: 1;
+}
+
+.dashboard-card-value.material-symbols-outlined {
+    font-size: 1.5rem;
+}
+
+.dashboard-card:hover {
+    background-color: #40916C;
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.dashboard-card:hover .dashboard-card-icon,
+.dashboard-card:hover .dashboard-card-value,
+.dashboard-card:hover .dashboard-card-title,
+.dashboard-card:hover .material-symbols-outlined {
+    color: #F0F1F2;
+}
+
+/*Table styles*/
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px auto 20px auto;
+    border-bottom: 1px solid #ddd;
+    font-size: larger;
+}
+
+tr {
+    border-bottom: 1px solid #ddd;
+}
+
+th, td {
+    color: #454748;
+    padding: 10px;
+}
+
+#title-head {
+    color: #40916C;
+    font-size: xx-large;
+}
