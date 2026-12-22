@@ -22,7 +22,7 @@ namespace backend.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-<<<<<<< HEAD
+
             modelBuilder.Entity("Backend.Models.StockItem", b =>
                 {
                     b.Property<int>("Id")
@@ -60,7 +60,7 @@ namespace backend.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Stocks");
-=======
+                });
             modelBuilder.Entity("Backend.Models.Bid", b =>
                 {
                     b.Property<int>("BidId")
@@ -219,7 +219,7 @@ namespace backend.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Products");
->>>>>>> 752ee2a8a45e0f80a67c9a73ccfae342f1c819d3
+
                 });
 
             modelBuilder.Entity("Backend.Models.User", b =>

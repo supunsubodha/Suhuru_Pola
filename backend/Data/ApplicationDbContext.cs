@@ -15,7 +15,9 @@ namespace Backend.Data
         public DbSet<Bid> Bids => Set<Bid>();
         public DbSet<Feedback> Feedbacks => Set<Feedback>();
         public DbSet<Complain> Complains => Set<Complain>();
+        public DbSet<StockItem> Stocks => Set<StockItem>();
     }
 }
+
 
 

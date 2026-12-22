@@ -1,5 +1,6 @@
 using Backend.Data;
 using Backend.Models;
+using Backend.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Backend.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [Authorize (Roles = "Farmer")]
     public class StocksController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
@@ -24,8 +25,11 @@ namespace Backend.Controllers
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // GET: api/stocks
+           
+          
         [HttpGet]
         public async Task<IActionResult> GetStocks()
+        
         {
             if (FarmerId == null)
                 return Unauthorized();
@@ -39,6 +43,8 @@ namespace Backend.Controllers
         }
 
         // POST: api/stocks
+           
+   
         [HttpPost]
         public async Task<IActionResult> AddStock(StockRequest request)
         {
@@ -66,6 +72,8 @@ namespace Backend.Controllers
         }
 
         // PUT: api/stocks/5
+            
+    
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateStock(
             int id, StockRequest request)
@@ -92,6 +100,7 @@ namespace Backend.Controllers
         }
 
         // DELETE: api/stocks/5
+           
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteStock(int id)
         {
@@ -112,24 +121,5 @@ namespace Backend.Controllers
         }
     }
 
-    public class StockRequest
-    {
-        [Required]
-        [StringLength(100)]
-        public string ProductName { get; set; } = "";
-
-        [Required]
-        [StringLength(50)]
-        public string Category { get; set; } = "";
-
-        [Range(0, int.MaxValue)]
-        public int Quantity { get; set; }
-
-        [Required]
-        [StringLength(20)]
-        public string Unit { get; set; } = "kg";
-
-        [Range(typeof(decimal), "0.01", "9999999999")]
-        public decimal Price { get; set; }
-    }
+   
 }
