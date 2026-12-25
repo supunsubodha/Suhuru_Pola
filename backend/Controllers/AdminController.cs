@@ -5,6 +5,8 @@ using Backend.DTOs;
 using Backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Backend.Models;
 
 [ApiController]
@@ -14,10 +16,14 @@ using Backend.Models;
 public class AdminController : ControllerBase
 {
     public readonly IAdminService _adminService;
+    private readonly UserManager<User> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
 
-    public AdminController(IAdminService adminService)
+    public AdminController(IAdminService adminService, UserManager<User> userManager, RoleManager<IdentityRole> roleManager)
     {
         _adminService = adminService;
+        _userManager = userManager;
+        _roleManager = roleManager;
     }
 
     [HttpGet("users")]
@@ -91,6 +97,57 @@ public class AdminController : ControllerBase
             return NotFound();
         }
         return NoContent();
+    }
+
+    // Admins should be able to create other admins, but I don't know. This endpoint is feels like a bad idea because I have to manually alter the code to allow anonymous users to create very first admin, because there will be no admin at very first deployement. That's feels like security issue.
+    [HttpPost("create-admin")]
+    [Authorize(Roles = "Admin")]
+    //[AllowAnonymous]
+    public async Task<IActionResult> CreateAdmin([FromBody] RegisterDto model)
+    {
+        var allowedRoles = new List<string> { "Admin" };
+        if (!allowedRoles.Contains(model.Role))
+        {
+            return BadRequest("Invalid role");
+        }
+
+        if (await _userManager.FindByEmailAsync(model.Email) != null)
+        {
+            return BadRequest("This Email is already exists");
+        }
+        if (await _userManager.FindByNameAsync(model.UserName) != null)
+        {
+            return BadRequest("This User Name is already exists");
+        }
+        if (await _userManager.Users.AnyAsync(u => u.NIC == model.NIC))
+        {
+            return BadRequest("This NIC is already exists");
+        }
+
+        var user = new User
+        {
+            Email = model.Email,
+            UserName = model.UserName,
+            NIC = model.NIC,
+            PhoneNumber = model.PhoneNumber.ToString(),
+            IsVerified = false
+        };
+        var result = await _userManager.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            return BadRequest(result.Errors);
+        }
+        if (!await _roleManager.RoleExistsAsync(model.Role))
+        {
+            await _roleManager.CreateAsync(new IdentityRole(model.Role));
+        }
+        var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
+        if (!roleResult.Succeeded)
+        {
+            return BadRequest(roleResult.Errors);
+        }
+
+        return Ok(new { Message = $"User {model.UserName} registered successfully as {model.Role}" });
     }
 
 }
