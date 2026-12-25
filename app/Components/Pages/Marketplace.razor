@@ -1,4 +1,6 @@
 ﻿@page "/marketplace"
+@using Microsoft.AspNetCore.Authorization
+@* @attribute [Authorize(Roles = "Buyer,Seller,Admin")] *@
 
 <div class="marketplace-container">
     <header class="marketplace-header">
