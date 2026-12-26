@@ -52,7 +52,7 @@ namespace backend.Migrations
 
                     b.HasIndex("ProductId");
 
-                    b.ToTable("Bids", (string)null);
+                    b.ToTable("Bids");
                 });
 
             modelBuilder.Entity("Backend.Models.Complain", b =>
@@ -90,7 +90,7 @@ namespace backend.Migrations
 
                     b.HasIndex("RespondentId");
 
-                    b.ToTable("Complains", (string)null);
+                    b.ToTable("Complains");
                 });
 
             modelBuilder.Entity("Backend.Models.Feedback", b =>
@@ -124,7 +124,7 @@ namespace backend.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Feedbacks", (string)null);
+                    b.ToTable("Feedbacks");
                 });
 
             modelBuilder.Entity("Backend.Models.Product", b =>
@@ -179,7 +179,7 @@ namespace backend.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
                 });
 
             modelBuilder.Entity("Backend.Models.User", b =>
