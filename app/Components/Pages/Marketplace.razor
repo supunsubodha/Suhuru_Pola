@@ -1,12 +1,11 @@
 ﻿@page "/marketplace"
 @using Microsoft.AspNetCore.Authorization
-@* @attribute [Authorize(Roles = "Buyer,Seller,Admin")] *@
+@attribute [Authorize]
 
 <div class="marketplace-container">
     <header class="marketplace-header">
         <div>
             <h2>🌾 Marketplace - Suhuru Pola</h2>
-            <p class="subtitle">Role-restricted agricultural bidding platform</p>
         </div>
 
         <!-- Role Switcher (Replace with AuthenticationStateProvider in production) -->
@@ -59,32 +58,35 @@
     <div class="product-grid">
         @foreach (var item in DisplayedItems)
         {
-            bool isRestricted = !item.AllowedRoles.Contains(currentUserRole);
+            bool isRestricted = currentUserRole == "Seller";
             bool canBid = CanPlaceBid(item);
 
             <div class="product-card @(isRestricted ? "card-restricted" : "")">
                 <div class="product-image">
-                    <span class="category-badge">@item.Category</span>
+                    <span class="category-badge">@item.ProductCategory</span>
                     <span class="access-tag @(isRestricted ? "tag-locked" : "tag-open")">
-                        @(isRestricted ? $"🔒 {string.Join(" / ", item.AllowedRoles)} Only" : "✓ Open Access")
+                        @(isRestricted ? "🔒 Buyer / Admin Only" : "✓ Open Access")
                     </span>
-                    <span class="image-icon">@item.Icon</span>
+                    <span class="image-icon">@GetProductIcon(item)</span>
                 </div>
 
                 <div class="product-info">
-                    <h4>@item.Title</h4>
-                    <p class="seller">Seller: <span>@item.Seller</span></p>
-                    <p class="description">@item.Description</p>
+                    <h4>@item.ProductName</h4>
+                    <p class="seller">Seller: <span>@(item.Owner?.UserName ?? "Unknown seller")</span></p>
+                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                    {
+                        <p class="description">Location: @item.Location</p>
+                    }
 
                     <div class="price-section">
                         <div>
-                            <span class="price">LKR @item.Price.ToString("N2")</span>
-                            <span class="unit">per @item.Unit</span>
+                            <span class="price">LKR @item.BasePrice.ToString("N2")</span>
+                            <span class="unit">per @item.TypeOfMeasurement</span>
                         </div>
-                        @if (item.HighestBid > 0)
+                        @if (item.CurrentPrice > 0)
                         {
                             <div class="highest-bid">
-                                Current Top Bid: <strong>LKR @item.HighestBid.ToString("N2")</strong>
+                                Current Top Bid: <strong>LKR @item.CurrentPrice.ToString("N2")</strong>
                             </div>
                         }
                     </div>
@@ -93,7 +95,7 @@
                         @if (isRestricted)
                         {
                             <button class="btn btn-locked" disabled>
-                                🔒 Restricted to @string.Join(", ", item.AllowedRoles)
+                                🔒 Restricted to Buyer, Admin
                             </button>
                         }
                         else if (!canBid)
@@ -120,17 +122,17 @@
         <div class="modal-backdrop">
             <div class="modal-card">
                 <h3>Place a Bid / Offer</h3>
-                <p>Item: <strong>@selectedItemForBid.Title</strong></p>
-                <p>Asking Price: <strong>LKR @selectedItemForBid.Price.ToString("N2") / @selectedItemForBid.Unit</strong></p>
+                <p>Item: <strong>@selectedItemForBid.ProductName</strong></p>
+                <p>Asking Price: <strong>LKR @selectedItemForBid.BasePrice.ToString("N2") / @selectedItemForBid.TypeOfMeasurement</strong></p>
                 <p>Bidding As: <span class="role-badge role-@currentUserRole.ToLower()">@currentUserRole</span></p>
 
                 <div class="form-group">
-                    <label for="bidQuantity">Quantity (@selectedItemForBid.Unit):</label>
+                    <label for="bidQuantity">Quantity (@selectedItemForBid.TypeOfMeasurement):</label>
                     <input id="bidQuantity" type="number" class="form-input" @bind="userBidQuantity" min="1" />
                 </div>
 
                 <div class="form-group">
-                    <label for="bidAmount">Your Offer Price per @selectedItemForBid.Unit (LKR):</label>
+                    <label for="bidAmount">Your Offer Price per @selectedItemForBid.TypeOfMeasurement (LKR):</label>
                     <input id="bidAmount" type="number" class="form-input" @bind="userBidAmount" min="1" />
                 </div>
 
@@ -155,88 +157,94 @@
     private string statusMessage = string.Empty;
     private string statusType = "success";
 
-    private MarketplaceItem? selectedItemForBid = null;
+    private Product? selectedItemForBid = null;
     private decimal userBidAmount = 0;
     private int userBidQuantity = 1;
 
-    private List<string> allCategories = new() { "Vegetables", "Grains", "Tea & Spices" };
-
-    private List<MarketplaceItem> marketplaceItems = new()
+    private static string GetProductIcon(Product product) => product.ProductId switch
     {
-        new MarketplaceItem
+        1 => "🍅",
+        2 => "🌾",
+        3 => "🍃",
+        4 => "🧅",
+        _ => "📦"
+    };
+
+    private IEnumerable<string> allCategories => marketplaceItems
+        .Where(item => item.IsActive)
+        .Select(item => item.ProductCategory)
+        .Distinct();
+
+    private List<Product> marketplaceItems = new()
+    {
+        new Product
         {
-            Id = 1,
-            Title = "Organic Fresh Tomatoes",
-            Category = "Vegetables",
-            Icon = "🍅",
-            Price = 350.00m,
-            HighestBid = 340.00m,
-            Unit = "kg",
-            Seller = "Nimal Organic Farm",
-            Description = "Freshly harvested red tomatoes without pesticides.",
-            AllowedRoles = new List<string> { "Buyer", "Admin" }
+            ProductId = 1,
+            ProductName = "Organic Fresh Tomatoes",
+            ProductCategory = "Vegetables",
+            TypeOfMeasurement = "kg",
+            Quantity = 100m,
+            BasePrice = 350.00m,
+            CurrentPrice = 340.00m,
+            Owner = new User { UserName = "Nimal Organic Farm" },
+            IsActive = true
         },
-        new MarketplaceItem
+        new Product
         {
-            Id = 2,
-            Title = "Keeri Samba Rice (50kg)",
-            Category = "Grains",
-            Icon = "🌾",
-            Price = 12500.00m,
-            HighestBid = 12200.00m,
-            Unit = "bag",
-            Seller = "Polonnaruwa Mills",
-            Description = "Premium quality polished Keeri Samba paddy rice.",
-            AllowedRoles = new List<string> { "Buyer", "Admin" }
+            ProductId = 2,
+            ProductName = "Keeri Samba Rice (50kg)",
+            ProductCategory = "Grains",
+            TypeOfMeasurement = "bag",
+            Quantity = 50m,
+            BasePrice = 12500.00m,
+            CurrentPrice = 12200.00m,
+            Owner = new User { UserName = "Polonnaruwa Mills" },
+            IsActive = true
         },
-        new MarketplaceItem
+        new Product
         {
-            Id = 3,
-            Title = "Ceylon Black Tea (Grade A)",
-            Category = "Tea & Spices",
-            Icon = "🍃",
-            Price = 1800.00m,
-            HighestBid = 1850.00m,
-            Unit = "kg",
-            Seller = "Hill Country Estate",
-            Description = "High-grown Ceylon tea leaves ready for export or retail.",
-            AllowedRoles = new List<string> { "Buyer", "Admin" }
+            ProductId = 3,
+            ProductName = "Ceylon Black Tea (Grade A)",
+            ProductCategory = "Tea & Spices",
+            TypeOfMeasurement = "kg",
+            Quantity = 100m,
+            BasePrice = 1800.00m,
+            CurrentPrice = 1850.00m,
+            Owner = new User { UserName = "Hill Country Estate" },
+            IsActive = true
         },
-        new MarketplaceItem
+        new Product
         {
-            Id = 4,
-            Title = "Fresh Red Onions",
-            Category = "Vegetables",
-            Icon = "🧅",
-            Price = 420.00m,
-            HighestBid = 0m,
-            Unit = "kg",
-            Seller = "Jaffna Produce Hub",
-            Description = "Cleaned and sorted locally grown red onions.",
-            AllowedRoles = new List<string> { "Buyer", "Admin" }
+            ProductId = 4,
+            ProductName = "Fresh Red Onions",
+            ProductCategory = "Vegetables",
+            TypeOfMeasurement = "kg",
+            Quantity = 100m,
+            BasePrice = 420.00m,
+            CurrentPrice = 0m,
+            Owner = new User { UserName = "Jaffna Produce Hub" },
+            IsActive = true
         }
     };
 
-    private IEnumerable<MarketplaceItem> AccessibleItems =>
-        marketplaceItems.Where(i => i.AllowedRoles.Contains(currentUserRole));
+    private IEnumerable<Product> AccessibleItems =>
+        currentUserRole == "Seller"
+            ? Enumerable.Empty<Product>()
+            : marketplaceItems.Where(item => item.IsActive);
 
-    private IEnumerable<MarketplaceItem> DisplayedItems =>
+    private IEnumerable<Product> DisplayedItems =>
         selectedCategory == "All"
-            ? marketplaceItems
-            : marketplaceItems.Where(i => i.Category == selectedCategory);
+            ? marketplaceItems.Where(item => item.IsActive)
+            : marketplaceItems.Where(item => item.IsActive && item.ProductCategory == selectedCategory);
 
     private bool CanAccessCategory(string category)
     {
-        return marketplaceItems.Any(i => i.Category == category && i.AllowedRoles.Contains(currentUserRole));
+        return currentUserRole != "Seller" && marketplaceItems.Any(item => item.IsActive && item.ProductCategory == category);
     }
 
-    private bool CanPlaceBid(MarketplaceItem item)
+    private bool CanPlaceBid(Product item)
     {
-        // Sellers cannot place bids; user must have a permitted role for that item
-        if (currentUserRole == "Seller")
-            return false;
-
-        return item.AllowedRoles.Contains(currentUserRole);
+        return currentUserRole != "Seller" && item.IsActive;
     }
 
     private void SelectCategory(string category)
@@ -252,7 +260,7 @@
         statusMessage = string.Empty;
     }
 
-    private void OpenBidModal(MarketplaceItem item)
+    private void OpenBidModal(Product item)
     {
         if (!CanPlaceBid(item))
         {
@@ -262,7 +270,7 @@
         }
 
         selectedItemForBid = item;
-        userBidAmount = item.HighestBid > 0 ? item.HighestBid + 10 : item.Price;
+        userBidAmount = item.CurrentPrice > 0 ? item.CurrentPrice + 10 : item.BasePrice;
         userBidQuantity = 1;
     }
 
@@ -275,13 +283,13 @@
     {
         if (selectedItemForBid != null && userBidAmount > 0 && userBidQuantity > 0)
         {
-            if (userBidAmount > selectedItemForBid.HighestBid)
+            if (userBidAmount > selectedItemForBid.CurrentPrice)
             {
-                selectedItemForBid.HighestBid = userBidAmount;
+                selectedItemForBid.CurrentPrice = userBidAmount;
             }
 
             statusType = "success";
-            statusMessage = $"Bid of LKR {userBidAmount:N2}/{selectedItemForBid.Unit} (Qty: {userBidQuantity}) submitted for '{selectedItemForBid.Title}'!";
+            statusMessage = $"Bid of LKR {userBidAmount:N2}/{selectedItemForBid.TypeOfMeasurement} (Qty: {userBidQuantity}) submitted for '{selectedItemForBid.ProductName}'!";
             CloseBidModal();
         }
         else
@@ -289,19 +297,5 @@
             statusType = "warning";
             statusMessage = "Please enter a valid offer price and quantity greater than 0.";
         }
-    }
-
-    public class MarketplaceItem
-    {
-        public int Id { get; set; }
-        public string Title { get; set; } = string.Empty;
-        public string Category { get; set; } = string.Empty;
-        public string Icon { get; set; } = "📦";
-        public decimal Price { get; set; }
-        public decimal HighestBid { get; set; }
-        public string Unit { get; set; } = string.Empty;
-        public string Seller { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public List<string> AllowedRoles { get; set; } = new();
     }
 }
