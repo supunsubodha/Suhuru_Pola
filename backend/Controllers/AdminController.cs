@@ -34,8 +34,20 @@ public class AdminController : ControllerBase
         return Ok(users);
     }
 
-    [HttpGet("users/{id}")]
+    [HttpGet("users/{username}")]
     [Authorize (Roles = "Admin")]
+    public async Task<ActionResult<UserSummaryDto>> GetUserByUserName(string username)
+    {
+        var user = await _adminService.GetUserByUserNameAsync(username);
+        if (user == null)
+        {
+            return NotFound();
+        }
+        return Ok(user);
+    }
+
+    [HttpGet("users/id/{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<UserSummaryDto>> GetUserById(string id)
     {
         var user = await _adminService.GetUserByIdAsync(id);
@@ -43,6 +55,7 @@ public class AdminController : ControllerBase
         {
             return NotFound();
         }
+
         return Ok(user);
     }
 
@@ -55,7 +68,7 @@ public class AdminController : ControllerBase
 
     [HttpPost("create-user")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult> CreateUser([FromBody] User user)
+    public async Task<ActionResult> CreateUser([FromBody] RegisterDto model)
     {
         return StatusCode(501, "Not Implemented");
     }

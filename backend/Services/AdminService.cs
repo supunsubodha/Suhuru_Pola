@@ -29,10 +29,10 @@ public class AdminService : IAdminService
         return UserSummary;
     }
 
-    public async Task<UserSummaryDto?> GetUserByIdAsync(string Id)
+    public async Task<UserSummaryDto?> GetUserByIdAsync(string id)
     {
         var user = await _context.Users
-            .Where (u => u.Id == Id)
+            .Where(u => u.Id == id)
             .Select(u => new UserSummaryDto
             {
                 Id = u.Id,
@@ -42,6 +42,24 @@ public class AdminService : IAdminService
                 Status = !u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow
             })
             .FirstOrDefaultAsync();
+
+        return user;
+    }
+
+    public async Task<UserSummaryDto?> GetUserByUserNameAsync(string username)
+    {
+        var user = await _context.Users
+            .Where(u => u.UserName == username)
+            .Select(u => new UserSummaryDto
+            {
+                Id = u.Id,
+                Email = u.Email,
+                UserName = u.UserName,
+                IsVerified = u.IsVerified,
+                Status = !u.LockoutEnabled || u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow
+            })
+            .FirstOrDefaultAsync();
+
         return user;
     }
 
