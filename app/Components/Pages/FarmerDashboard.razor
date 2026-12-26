@@ -33,7 +33,7 @@
 	@foreach (var bid in bids)
 	{
 		<tr>
-			<td>@bid.Product.Name</td>
+			<td>@bid.Product.ProductName</td>
 			<td>@bid.User.UserName</td>
 			<td>LKR @bid.Amount</td>
 			<td><button class="btn btn-success">Accept</button></td>
@@ -55,14 +55,14 @@
             new DashBoardMenuCard("Market Trends", "moving", "#", "show_chart")
         };
         
-        //Dummy data will be placed here until backend developed
+		//Dummy data will be placed here until backend developed
 		products = new List<Product>
 		{
-			new Product(001, "Carrot", 10),
-			new Product(002, "Potato", 14),
-			new Product(003, "Cabbage", 7),
-			new Product(004, "Tomato", 3),
-			new Product(005, "Onion", 14)
+			new Product { ProductId = 1, ProductName = "Carrot" },
+			new Product { ProductId = 2, ProductName = "Potato" },
+			new Product { ProductId = 3, ProductName = "Cabbage" },
+			new Product { ProductId = 4, ProductName = "Tomato" },
+			new Product { ProductId = 5, ProductName = "Onion" }
 		};
 		//Dummy data will be placed here until backend developed
 		bids = new List<Bid>
