@@ -112,6 +112,7 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
+
     // Admins should be able to create other admins, but I don't know. This endpoint is feels like a bad idea because I have to manually alter the code to allow anonymous users to create very first admin, because there will be no admin at very first deployement. That's feels like security issue.
     [HttpPost("create-admin")]
     [Authorize(Roles = "Admin")]
@@ -162,5 +163,4 @@ public class AdminController : ControllerBase
 
         return Ok(new { Message = $"User {model.UserName} registered successfully as {model.Role}" });
     }
-
 }
