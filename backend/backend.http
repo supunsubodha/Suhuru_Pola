@@ -9,11 +9,11 @@ POST {{HostAddress}}/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "nuwanu@gmail.com",
-  "userName": "nuwanudara12",
+  "email": "supun@subodha.com",
+  "userName": "supunsubodha",
   "nic": "200444444444",
-  "phoneNumber": 757817850,
-  "password": "password_A123",
+  "phoneNumber": 750123041,
+  "password": "StupidPassword123$",
   "role": "Farmer"
 }
 
@@ -23,10 +23,10 @@ Content-Type: application/json
 
 {
   "email": "buyer@example.com",
-  "userName": "buyer01",
+  "userName": "hermionegranger",
   "nic": "199912345678",
   "phoneNumber": 712345678,
-  "password": "Password123!",
+  "password": "StupidPassword123$",
   "role": "Buyer"
 }
 
