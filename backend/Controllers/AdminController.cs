@@ -163,5 +163,4 @@ public class AdminController : ControllerBase
 
         return Ok(new { Message = $"User {model.UserName} registered successfully as {model.Role}" });
     }
-
 }
