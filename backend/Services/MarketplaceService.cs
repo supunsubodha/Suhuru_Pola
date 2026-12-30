@@ -82,4 +82,40 @@ public class MarketplaceService : IMarketplaceService
 
         return new(200, buyers);
     }
+
+        public async Task<ServiceResult> GetProductsAsync()
+    {
+        var products = await _context.Products
+            .Where(p => p.IsActive)
+            .Select(p => new { p.ProductId, p.ProductName, p.Quantity, p.BasePrice, p.CurrentPrice })
+            .ToListAsync();
+
+        return new(200, products);
+    }
+
+    public async Task<ServiceResult> GetProductAsync(int id)
+    {
+        var product = await _context.Products
+            .Where(p => p.ProductId == id && p.IsActive)
+            .Select(p => new { p.ProductId, p.ProductName, p.Quantity, p.BasePrice, p.CurrentPrice })
+            .FirstOrDefaultAsync();
+
+        if (product == null)
+            return new(404, "Product not found.");
+
+        return new(200, product);
+    }
+
+    public async Task<ServiceResult> GetMyBidsAsync(string buyerId)
+    {
+        var bids = await (
+            from b in _context.Bids
+            join p in _context.Products on b.ProductId equals p.ProductId
+            where b.BidderId == buyerId
+            orderby b.BidedAt descending
+            select new { b.BidId, p.ProductId, p.ProductName, b.BidAmount, b.BidedAt, b.IsAccepted }
+        ).ToListAsync();
+
+        return new(200, bids);
+    }
 }

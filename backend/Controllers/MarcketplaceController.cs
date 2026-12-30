@@ -40,4 +40,30 @@ public class MarketplaceController : ControllerBase
         var result = await _service.GetInterestedBuyersAsync(userId);
         return StatusCode(result.Status, result.Body);
     }
+
+        [HttpGet("products")]
+    public async Task<IActionResult> GetProducts()
+    {
+        var result = await _service.GetProductsAsync();
+        return StatusCode(result.Status, result.Body);
+    }
+
+    [HttpGet("products/{id}")]
+    public async Task<IActionResult> GetProduct(int id)
+    {
+        var result = await _service.GetProductAsync(id);
+        return StatusCode(result.Status, result.Body);
+    }
+
+    [HttpGet("my-bids")]
+    [Authorize(Roles = "Buyer")]
+    public async Task<IActionResult> GetMyBids()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var result = await _service.GetMyBidsAsync(userId);
+        return StatusCode(result.Status, result.Body);
+    }
 }
