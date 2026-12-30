@@ -26,95 +26,131 @@ namespace Backend.Controllers
 
         // GET: api/stocks
            
-          
-        [HttpGet]
-        public async Task<IActionResult> GetStocks()
+         
+        [HttpGet("stocks")]
+        [Authorize(Roles = "Farmer")]
+        public async Task<ActionResult<List<ProductDTO>>> GetStocks()
         
         {
             if (FarmerId == null)
                 return Unauthorized();
 
-            var stocks = await _context.Stocks
-                .Where(s => s.FarmerId == FarmerId)
-                .OrderBy(s => s.ProductName)
+            var products = await _context.Products
+                .Where(s => s.OwnerId == FarmerId)
+                .OrderByDescending(s => s.CreatedAt)
+                .Select(s => new ProductDTO
+                {
+                    ProductId = s.ProductId,
+                    OwnerId = s.OwnerId,
+                    ProductName = s.ProductName,
+                    ProductCategory = s.ProductCategory,
+                    Location = s.Location,
+                    TypeOfMeasurement = s.TypeOfMeasurement,
+                    Quantity = s.Quantity,
+                    BasePrice = s.BasePrice,
+                    CurrentPrice = s.CurrentPrice,
+                    IsActive = s.IsActive,
+                    CreatedAt = s.CreatedAt
+                })
                 .ToListAsync();
 
-            return Ok(stocks);
+            return Ok(products);
         }
 
         // POST: api/stocks
            
    
-        [HttpPost]
-        public async Task<IActionResult> AddStock(StockRequest request)
+        [HttpPost("AddStock")]
+        [Authorize(Roles = "Farmer")]
+        public async Task<IActionResult> AddStock(ProductDTO request)
         {
             if (FarmerId == null)
                 return Unauthorized();
 
-            var stock = new StockItem
+            var product = new Product
             {
+                OwnerId = FarmerId,
                 ProductName = request.ProductName.Trim(),
-                Category = request.Category,
+                ProductCategory = request.ProductCategory,
+                Location = request.Location,
+                TypeOfMeasurement = request.TypeOfMeasurement,
                 Quantity = request.Quantity,
-                Unit = request.Unit,
-                Price = request.Price,
-                FarmerId = FarmerId
+                BasePrice = request.BasePrice,
+                CurrentPrice = request.CurrentPrice,
+                IsActive = request.IsActive,
+                CreatedAt = DateTime.UtcNow
             };
 
-            _context.Stocks.Add(stock);
+            _context.Products.Add(product);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(
-                nameof(GetStocks),
-                new { id = stock.Id },
-                stock
-            );
+            return StatusCode(201);
         }
 
         // PUT: api/stocks/5
             
     
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> UpdateStock(
-            int id, StockRequest request)
+        [HttpPut("UpdateStock/{id:int}")]
+        [Authorize(Roles = "Farmer")]
+        public async Task<ActionResult<ProductDTO>> UpdateStock(int id, ProductDTO request)
         {
             if (FarmerId == null)
                 return Unauthorized();
 
-            var stock = await _context.Stocks.FirstOrDefaultAsync(
-                s => s.Id == id && s.FarmerId == FarmerId
+            if (string.IsNullOrWhiteSpace(request.ProductName))
+                return BadRequest("Product name is required.");
+
+            var product = await _context.Products.FirstOrDefaultAsync(
+                p => p.ProductId == id && p.OwnerId == FarmerId
             );
 
-            if (stock == null)
+            if (product == null)
                 return NotFound();
 
-            stock.ProductName = request.ProductName.Trim();
-            stock.Category = request.Category;
-            stock.Quantity = request.Quantity;
-            stock.Unit = request.Unit;
-            stock.Price = request.Price;
+            product.ProductName = request.ProductName.Trim();
+            product.ProductCategory = request.ProductCategory;
+            product.Location = request.Location;
+            product.TypeOfMeasurement = request.TypeOfMeasurement;
+            product.Quantity = request.Quantity;
+            product.BasePrice = request.BasePrice;
+            product.CurrentPrice = request.CurrentPrice;
+            product.IsActive = request.IsActive;
 
             await _context.SaveChangesAsync();
 
-            return Ok(stock);
+            return Ok(new ProductDTO
+            {
+                ProductId = product.ProductId,
+                OwnerId = product.OwnerId,
+                ProductName = product.ProductName,
+                ProductCategory = product.ProductCategory,
+                Location = product.Location,
+                TypeOfMeasurement = product.TypeOfMeasurement,
+                Quantity = product.Quantity,
+                BasePrice = product.BasePrice,
+                CurrentPrice = product.CurrentPrice,
+                IsActive = product.IsActive,
+                CreatedAt = product.CreatedAt
+            });
         }
 
         // DELETE: api/stocks/5
            
-        [HttpDelete("{id:int}")]
+        [HttpDelete("DeleteStock/{id:int}")]
+        [Authorize(Roles = "Farmer")]
         public async Task<IActionResult> DeleteStock(int id)
         {
             if (FarmerId == null)
                 return Unauthorized();
 
-            var stock = await _context.Stocks.FirstOrDefaultAsync(
-                s => s.Id == id && s.FarmerId == FarmerId
+            var product = await _context.Products.FirstOrDefaultAsync(
+                p => p.ProductId == id && p.OwnerId == FarmerId
             );
 
-            if (stock == null)
+            if (product == null)
                 return NotFound();
 
-            _context.Stocks.Remove(stock);
+            _context.Products.Remove(product);
             await _context.SaveChangesAsync();
 
             return NoContent();
